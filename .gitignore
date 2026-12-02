@@ -3,4 +3,4 @@
 __pycache__/
 *.pyc
 _*.txt
-_commitmsg.txt
+_commitmsg.txt*.exe
