@@ -1,0 +1,11 @@
+.venv
+.env
+.git
+.kiro
+scripts
+tests
+supabase
+*.exe
+*.zip
+_*.txt
+__pycache__

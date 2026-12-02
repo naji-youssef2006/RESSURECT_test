@@ -34,7 +34,10 @@ async def login_post(
         "role": role if role in ("cinephile","creator") else "cinephile",
     })
     resp = RedirectResponse("/", status_code=303)
-    resp.set_cookie("user", user, max_age=60*60*24*7, httponly=False, samesite="lax")
+    # Behind Vercel's proxy the request is HTTPS: mark the cookie Secure there.
+    secure = request.headers.get("x-forwarded-proto", request.url.scheme) == "https"
+    resp.set_cookie("user", user, max_age=60*60*24*7, httponly=False,
+                    samesite="lax", secure=secure)
     return resp
 
 @router.get("/logout")

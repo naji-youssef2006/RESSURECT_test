@@ -37,6 +37,23 @@ This notice appears in the app and applies to all users:
 
 ---
 
+## Deploy on Vercel
+
+The app is a FastAPI app; Vercel finds it through `pyproject.toml` (`app.main:app`),
+reads `requirements.txt`, and uses Python 3.13 (`.python-version`).
+
+1. Push the repo to GitHub (the `.env` file is ignored and must never be pushed).
+2. On vercel.com: **Add New > Project**, import the repo. Framework: FastAPI (auto-detected).
+3. In **Settings > Environment Variables**, add these 3 variables (Production, Preview, Development):
+   - `SUPABASE_URL` (the bare project URL, nothing after `.supabase.co`)
+   - `SUPABASE_ANON_KEY`
+   - `SUPABASE_SERVICE_ROLE_KEY` (secret, server-side only)
+4. Click **Deploy**. Open the `*.vercel.app` link.
+
+`TMDB_API_KEY` is only needed by the scripts in `scripts/`, not by the website.
+
+---
+
 ## Data source
 
 This product uses the TMDB API but is not endorsed or certified by TMDB.
