@@ -8,12 +8,26 @@ Tasks 8-11 — Film routes.
 """
 import math
 import os
+import time as _time
 from typing import Optional
 
 import json as _json
 import jinja2 as _jinja2
 from fastapi import APIRouter, Request, Query
 from fastapi.responses import HTMLResponse, JSONResponse
+
+# ── simple in-memory cache ───────────────────────────────────────────────────
+_CACHE = {}
+_TTL = 300  # seconds
+
+def _cache_get(key):
+    item = _CACHE.get(key)
+    if item and _time.time() - item[0] < _TTL:
+        return item[1]
+    return None
+
+def _cache_set(key, value):
+    _CACHE[key] = (_time.time(), value)
 from fastapi.templating import Jinja2Templates
 
 from app.db import supabase_public
@@ -37,6 +51,10 @@ def _format_number(value):
         return value
 
 _jinja_env.filters["format_number"] = _format_number
+
+from app.people_photos import photo_url as _photo_url
+_jinja_env.globals["photo"] = _photo_url
+_jinja_env.filters["fromjson"] = _json.loads
 
 templates = Jinja2Templates(env=_jinja_env)
 
@@ -150,15 +168,20 @@ def _build_counted_query(slug: str):
 
 @router.get("/", response_class=HTMLResponse)
 async def home(request: Request):
-    feat = (
-        supabase_public.table("films")
-        .select("tmdb_id, title, release_year, overview, poster_path, backdrop_path")
-        .not_.is_("backdrop_path", "null")
-        .order("vote_average", desc=True)
-        .limit(1)
-        .execute()
-    )
-    featured = feat.data[0] if feat.data else None
+    featured = _cache_get("hero")
+    if featured is None:
+        feat = (
+            supabase_public.table("films")
+            .select("tmdb_id, title, release_year, overview, poster_path, backdrop_path")
+            .not_.is_("backdrop_path", "null")
+            .order("vote_average", desc=True)
+            .limit(1)
+            .execute()
+        )
+        featured = feat.data[0] if feat.data else None
+        _cache_set("hero", featured if featured is not None else "none")
+    if featured == "none":
+        featured = None
 
     return templates.TemplateResponse(
         request,
@@ -175,33 +198,183 @@ async def home(request: Request):
 
 @router.get("/api/row/{slug}")
 async def row_api(slug: str):
+    cached = _cache_get(f"row:{slug}")
+    if cached is not None:
+        return JSONResponse(cached)
     query, label = _build_query(slug)
     if query is None:
         return JSONResponse({"films": [], "label": slug})
     result = query.limit(PER_PAGE).execute()
-    return JSONResponse({"films": result.data or [], "label": label})
+    payload = {"films": result.data or [], "label": label}
+    _cache_set(f"row:{slug}", payload)
+    return JSONResponse(payload)
 
 
 # ── Film detail ───────────────────────────────────────────────────────────────
 
 @router.get("/film/{tmdb_id}", response_class=HTMLResponse)
 async def film_detail(request: Request, tmdb_id: int):
-    result = (
-        supabase_public.table("films")
-        .select("*")
-        .eq("tmdb_id", tmdb_id)
-        .limit(1)
-        .execute()
-    )
-    if not result.data:
-        return HTMLResponse(
-            "<h2 style='color:white;padding:4rem'>Film not found.</h2>",
-            status_code=404,
+    film = _cache_get(f"film:{tmdb_id}")
+    if film is None:
+        result = (
+            supabase_public.table("films")
+            .select("*")
+            .eq("tmdb_id", tmdb_id)
+            .limit(1)
+            .execute()
         )
+        if not result.data:
+            return HTMLResponse(
+                "<h2 style='color:white;padding:4rem'>Film not found.</h2>",
+                status_code=404,
+            )
+        film = result.data[0]
+        _cache_set(f"film:{tmdb_id}", film)
+
+    extras = _cache_get(f"extras:{tmdb_id}")
+    if extras is None:
+        extras_result = (
+            supabase_public.table("film_extras")
+            .select("*")
+            .eq("tmdb_id", tmdb_id)
+            .limit(1)
+            .execute()
+        )
+        extras = extras_result.data[0] if extras_result.data else None
+        _cache_set(f"extras:{tmdb_id}", extras if extras is not None else "none")
+    if extras == "none":
+        extras = None
+
+    # comments + reactions (shown for any film that has reaction rows)
+    comments  = []
+    reactions = {}
+    try:
+        cr = supabase_public.table("comments").select("author,body,created_at")\
+             .eq("tmdb_id", tmdb_id).order("created_at", desc=False).execute()
+        comments = cr.data or []
+    except Exception:
+        pass
+    try:
+        reactions = _cache_get(f"react:{tmdb_id}")
+        if reactions is None:
+            rr = supabase_public.table("reactions").select("reaction,count")\
+                 .eq("tmdb_id", tmdb_id).execute()
+            reactions = {r["reaction"]: r["count"] for r in (rr.data or [])}
+            _cache_set(f"react:{tmdb_id}", reactions)
+    except Exception:
+        reactions = {}
+
+    # ── Resurrection Score (improved) ──────────────────────────────────────────
+    import math
+
+    # Quality: vote_average already 0-10, normalise to 0-100.
+    # Credibility boost: log10(vote_count) normalised against 1M votes ceiling.
+    # Result: a film with 8.5/10 and 500k votes → ~92; with 6.5/10 and 1k votes → ~55
+    quality_score = 0
+    if film.get("vote_average") and film.get("vote_count"):
+        avg   = float(film["vote_average"])
+        votes = int(film["vote_count"])
+        # credibility weight: 0.6 at 500 votes, 1.0 at 1M votes
+        cred  = min(math.log10(max(votes, 10)) / 6.0, 1.0)
+        quality_score = round(((avg / 10) * 0.7 + cred * 0.3) * 100, 1)
+
+    # Age: older = more potential for a fresh remake.
+    # 25 years old → 50 pts; 60+ years old → 100 pts (capped)
+    age_score = 0
+    if film.get("release_year"):
+        age = 2025 - int(film["release_year"])
+        age_score = round(min(age / 60.0, 1.0) * 100, 1)
+
+    # Theme modernity: stored as overlap with modern genres/keywords baseline (0-100)
+    theme_score = 0
+    if extras and extras.get("cast_suggestions") and isinstance(extras["cast_suggestions"], dict):
+        raw_theme = extras["cast_suggestions"].get("theme_score", 0)
+        # Scale up: raw overlap rarely exceeds 40%, remap 0-40 → 0-100
+        theme_score = round(min(raw_theme / 40.0, 1.0) * 100, 1)
+        actors = extras["cast_suggestions"].get("actors", [])
+    else:
+        actors = []
+
+    # get user from cookie
+    def _user(r):
+        raw = r.cookies.get("user")
+        if not raw: return None
+        try: return __import__("json").loads(raw)
+        except: return None
+    user = _user(request)
+
+    # intentions for co-creation wall
+    try:
+        int_r = supabase_public.table("intentions").select("*")\
+                .eq("tmdb_id", tmdb_id).order("created_at", desc=True).execute()
+        intentions = int_r.data or []
+    except Exception:
+        intentions = []
+
+    # ── Simple score explanation (plain language) ────────────────────────────
+    score_explanations = []
+    if film.get("vote_average"):
+        if quality_score >= 75:
+            score_explanations.append(
+                f"The original is a highly respected film ({film['vote_average']}/10 from "
+                f"{film.get('vote_count', 0):,} voters). People still love it, so a remake "
+                f"starts with a strong reputation.")
+        elif quality_score >= 50:
+            score_explanations.append(
+                f"The original is a well-known film ({film['vote_average']}/10). Not a "
+                f"masterpiece, but audiences remember it.")
+        else:
+            score_explanations.append(
+                f"The original got mixed reviews ({film['vote_average']}/10). A remake "
+                f"could fix what went wrong.")
+
+    if film.get("release_year"):
+        age = 2025 - int(film["release_year"])
+        gen = "several generations have never seen it on a big screen" if age > 50 \
+              else "a new generation has grown up since it came out"
+        score_explanations.append(
+            f"It is {age} years old — {gen}, which makes a modern version feel fresh.")
+
+    if theme_score >= 60:
+        score_explanations.append(
+            "Its genres and themes match well with what audiences watch today, "
+            "so a remake would feel relevant, not nostalgic.")
+    elif theme_score >= 30:
+        score_explanations.append(
+            "Some of its themes still work today, others feel dated — a remake "
+            "would need to modernize parts of the story.")
+    else:
+        score_explanations.append(
+            "Its themes feel dated compared to today's films. A remake would have "
+            "to reinvent the core idea to connect with modern audiences.")
+
+    if extras and extras.get("remake_status") == "none":
+        score_explanations.append(
+            "No official remake was found in Wikidata, so this ground is still free.")
+    elif extras and extras.get("remake_status") == "exists":
+        score_explanations.append(
+            "An official remake already exists — any new version would compete with it.")
+    else:
+        score_explanations.append(
+            "We could not confirm whether a remake exists (Wikidata has no data), "
+            "so this part stays 'unknown'.")
+
     return templates.TemplateResponse(
         request,
         "film_detail.html",
-        {"film": result.data[0]},
+        {
+            "film":           film,
+            "extras":         extras,
+            "actors":         actors,
+            "quality_score":  quality_score,
+            "age_score":      age_score,
+            "theme_score":    theme_score,
+            "comments":       comments,
+            "reactions":      reactions,
+            "user":           user,
+            "intentions":     intentions,
+            "explanations":   score_explanations,
+        },
     )
 
 

@@ -5,6 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{% block title %}Resurrect{% endblock %}</title>
   <link rel="stylesheet" href="/static/style.css">
+  <link rel="manifest" href="/static/manifest.json">
+  <meta name="theme-color" content="#2f6fd8">
+  <script>
+    if ('serviceWorker' in navigator)
+      navigator.serviceWorker.register('/static/sw.js');
+  </script>
   {% block head %}{% endblock %}
 </head>
 <body>
@@ -22,7 +28,13 @@
   <div class="navbar__links">
     <a href="/category/top-rated">Top Rated</a>
     <a href="/category/most-voted">Most Voted</a>
-    <a href="#" class="btn-login">Sign in</a>
+    {% if request.cookies.get("user") %}
+      {% set u = request.cookies.get("user") | fromjson %}
+      <span style="font-size:.82rem;color:var(--muted)">{{ u.name }}</span>
+      <a href="/logout" style="color:var(--accent);font-size:.85rem">Log out</a>
+    {% else %}
+      <a href="/login" class="btn-login">Sign in</a>
+    {% endif %}
   </div>
 </nav>
 

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Join Resurrect</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <style>
+    .login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg);}
+    .login-box{background:var(--surface);border-radius:12px;padding:2.5rem 2rem;width:100%;max-width:420px;}
+    .login-logo{font-size:2rem;font-weight:900;color:var(--accent);text-align:center;margin-bottom:.3rem;}
+    .login-sub{text-align:center;color:var(--muted);font-size:.85rem;margin-bottom:1.8rem;}
+    .login-box input{width:100%;padding:.6rem .9rem;border-radius:6px;border:1px solid #333;
+      background:var(--surface2);color:var(--text);font-size:.95rem;margin-bottom:.9rem;}
+    .login-box input:focus{outline:none;border-color:var(--accent);}
+    .role-row{display:flex;gap:.8rem;margin-bottom:1.2rem;}
+    .role-btn{flex:1;padding:.9rem .5rem;border-radius:8px;border:2px solid #333;
+      background:var(--surface2);color:var(--text);cursor:pointer;text-align:center;transition:.2s;}
+    .role-btn.active,.role-btn:hover{border-color:var(--accent);background:var(--surface);}
+    .role-btn .role-icon{font-size:1.6rem;display:block;margin-bottom:.4rem;}
+    .role-btn .role-name{font-weight:700;font-size:.9rem;}
+    .role-btn .role-desc{font-size:.75rem;color:var(--muted);margin-top:.2rem;}
+    .login-submit{width:100%;padding:.75rem;border-radius:6px;background:var(--accent);
+      color:#fff;font-size:1rem;font-weight:700;border:none;cursor:pointer;margin-top:.5rem;}
+    .login-submit:hover{background:var(--accent-h);}
+    .login-err{color:#e74c3c;font-size:.82rem;text-align:center;margin-bottom:.7rem;display:none;}
+  </style>
+</head>
+<body>
+<div class="login-wrap">
+  <div class="login-box">
+    <div class="login-logo">RESURRECT</div>
+    <div class="login-sub">Bring classic films back to life</div>
+
+    {% if error %}<div class="login-err" style="display:block">{{ error }}</div>{% endif %}
+
+    <form method="post" action="/login" id="loginForm">
+      <input name="firstname" placeholder="First name" required>
+      <input name="lastname"  placeholder="Last name"  required>
+      <input name="email"     type="email" placeholder="Email" required>
+      <input name="password"  type="password" placeholder="Password" required>
+
+      <div style="font-size:.85rem;color:var(--muted);margin-bottom:.6rem">I am a…</div>
+      <div class="role-row">
+        <div class="role-btn active" onclick="setRole('cinephile',this)">
+          <span class="role-icon">🎬</span>
+          <div class="role-name">Cinephile</div>
+          <div class="role-desc">I love films &amp; share ideas</div>
+        </div>
+        <div class="role-btn" onclick="setRole('creator',this)">
+          <span class="role-icon">🎥</span>
+          <div class="role-name">Creator</div>
+          <div class="role-desc">Actor, investor or filmmaker</div>
+        </div>
+      </div>
+      <input type="hidden" name="role" id="roleInput" value="cinephile">
+      <button type="submit" class="login-submit">Enter Resurrect</button>
+    </form>
+  </div>
+</div>
+<script>
+function setRole(role, el) {
+  document.querySelectorAll('.role-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('roleInput').value = role;
+}
+</script>
+</body>
+</html>

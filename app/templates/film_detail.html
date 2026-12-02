@@ -40,12 +40,23 @@
     </div>
     {% endif %}
 
-    <div class="detail-meta">
+  <div class="detail-meta">
       <span>{{ film.release_year or '—' }}</span>
       {% if film.runtime %}<span>{{ film.runtime }} min</span>{% endif %}
       <span class="score-badge">★ {{ film.vote_average }}</span>
       <span style="color:#888">{{ film.vote_count | int | format_number }} votes</span>
-    </div>
+      {% if film.revenue and film.revenue > 0 %}<span style="color:#888">Revenue: ${{ "{:,}".format(film.revenue) }}</span>{% endif %}
+      {% if extras and extras.remake_status == 'exists' %}<span style="color:#e74c3c">⚠ Official remake exists</span>
+      {% elif extras and extras.remake_status == 'none' %}<span style="color:#4caf50">✓ No official remake</span>
+      {% else %}<span style="color:#888">Remake status: unknown</span>{% endif %}
+  </div>
+  {% if extras and extras.remake_status and extras.remake_status != 'unknown' %}
+  <div class="detail-section">
+    <h3>Official remake</h3>
+    <p style="font-size:.9rem;color:#aaa">{% if extras.remake_status == 'exists' %}An official remake already exists (checked via Wikidata).{% else %}No official remake found (checked via Wikidata).{% endif %}</p>
+  </div>
+  {% endif %}
+  <a href="/" style="display:inline-block;margin:0 0 1rem;padding:.5rem 1rem;background:var(--surface2);border-radius:4px;font-size:.85rem;color:var(--text)">← Back to films</a>
 
     <!-- Genres -->
     {% if film.genres %}
@@ -67,7 +78,13 @@
     {% if film.director %}
     <div class="detail-section">
       <h3>Director</h3>
-      <p>{{ film.director }}</p>
+      <div class="cast-grid">
+        <div class="cast-item cast-item--photo">
+          {% set u = photo(film.director_tmdb_id) %}
+          {% if u %}<img class="avatar" src="{{ u }}" alt="{{ film.director }}" loading="lazy">{% else %}<span class="avatar avatar--none">{{ film.director[:1] }}</span>{% endif %}
+          <div><div class="cast-item__name">{{ film.director }}</div></div>
+        </div>
+      </div>
     </div>
     {% endif %}
 
@@ -77,11 +94,13 @@
       <h3>Cast</h3>
       <div class="cast-grid">
         {% for person in film.cast_top15 %}
-        <div class="cast-item">
-          <div class="cast-item__name">{{ person.name }}</div>
-          {% if person.character %}
-          <div class="cast-item__char">{{ person.character }}</div>
-          {% endif %}
+        <div class="cast-item cast-item--photo">
+          {% set u = photo(person.tmdb_person_id) %}
+          {% if u %}<img class="avatar" src="{{ u }}" alt="{{ person.name }}" loading="lazy">{% else %}<span class="avatar avatar--none">{{ person.name[:1] }}</span>{% endif %}
+          <div>
+            <div class="cast-item__name">{{ person.name }}</div>
+            {% if person.character %}<div class="cast-item__char">{{ person.character }}</div>{% endif %}
+          </div>
         </div>
         {% endfor %}
       </div>
@@ -94,9 +113,13 @@
       <h3>Key crew</h3>
       <div class="cast-grid">
         {% for person in film.crew_key %}
-        <div class="cast-item">
-          <div class="cast-item__name">{{ person.name }}</div>
-          <div class="cast-item__char">{{ person.job }}</div>
+        <div class="cast-item cast-item--photo">
+          {% set u = photo(person.tmdb_person_id) %}
+          {% if u %}<img class="avatar" src="{{ u }}" alt="{{ person.name }}" loading="lazy">{% else %}<span class="avatar avatar--none">{{ person.name[:1] }}</span>{% endif %}
+          <div>
+            <div class="cast-item__name">{{ person.name }}</div>
+            <div class="cast-item__char">{{ person.job }}</div>
+          </div>
         </div>
         {% endfor %}
       </div>
@@ -126,5 +149,300 @@
 
   </div><!-- /detail-info -->
 </div><!-- /detail-body -->
+
+{% if extras %}
+<div class="kit-wrapper">
+  <h2 class="kit-title">🎬 Resurrection Kit</h2>
+  <p class="kit-subtitle">Ideas to think about — not a prediction of success, not financial advice.</p>
+
+  <div class="kit-section">
+    <h3>Resurrection Score</h3>
+    <div class="kit-score-total" id="score-total">–</div>
+    <div class="kit-bars">
+      <div class="kit-bar-row">
+        <span class="kit-bar-label">Original quality</span>
+        <div class="kit-bar-track"><div class="kit-bar-fill" style="width:{{ quality_score }}%"></div></div>
+        <span class="kit-bar-val">{{ quality_score }}</span>
+        <input class="kit-slider" type="range" min="0" max="100" value="30" data-component="quality" oninput="recalc()">
+        <span class="kit-weight" id="w-quality">30%</span>
+      </div>
+      <div class="kit-bar-row">
+        <span class="kit-bar-label">Age</span>
+        <div class="kit-bar-track"><div class="kit-bar-fill" style="width:{{ age_score }}%"></div></div>
+        <span class="kit-bar-val">{{ age_score }}</span>
+        <input class="kit-slider" type="range" min="0" max="100" value="20" data-component="age" oninput="recalc()">
+        <span class="kit-weight" id="w-age">20%</span>
+      </div>
+      <div class="kit-bar-row">
+        <span class="kit-bar-label">Modern themes</span>
+        <div class="kit-bar-track"><div class="kit-bar-fill" style="width:{{ theme_score }}%"></div></div>
+        <span class="kit-bar-val">{{ theme_score }}</span>
+        <input class="kit-slider" type="range" min="0" max="100" value="30" data-component="theme" oninput="recalc()">
+        <span class="kit-weight" id="w-theme">30%</span>
+      </div>
+      <div class="kit-bar-row">
+        <span class="kit-bar-label">No remake yet</span>
+        <div class="kit-bar-track"><div class="kit-bar-fill" style="width:{% if extras.remake_status == 'none' %}100{% elif extras.remake_status == 'exists' %}0{% else %}50{% endif %}%"></div></div>
+        <span class="kit-bar-val">{% if extras.remake_status == 'none' %}100{% elif extras.remake_status == 'exists' %}0{% else %}?{% endif %}</span>
+        <input class="kit-slider" type="range" min="0" max="100" value="20" data-component="remake" oninput="recalc()">
+        <span class="kit-weight" id="w-remake">20%</span>
+      </div>
+    </div>
+    <p class="kit-note">Move the sliders to change the weight of each component.</p>
+  </div>
+
+  {% if explanations %}
+  <div class="kit-section" style="background:var(--surface2)">
+    <h3>🧠 Why this score — in simple words</h3>
+    <ul class="kit-explain">
+      {% for e in explanations %}
+      <li>{{ e }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
+  <!-- 3-column insight cards -->
+  {% set sim = extras.similar_remakes or [] %}
+  {% set ratios = [] %}
+  {% for r in sim %}{% if r.budget and r.budget > 0 and r.revenue and r.revenue > 0 %}{% set _ = ratios.append(r.revenue / r.budget) %}{% endif %}{% endfor %}
+  {% set avg_ratio = (ratios | sum / ratios | length) if ratios else 0 %}
+  {% set budgets = [] %}
+  {% for r in sim %}{% if r.budget and r.budget > 0 %}{% set _ = budgets.append(r.budget) %}{% endif %}{% endfor %}
+  {% set min_budget = budgets | min if budgets else 0 %}
+  {% set max_budget = budgets | max if budgets else 0 %}
+  {% set top_director = extras.crew_suggestions[0].name if extras.crew_suggestions else '' %}
+  {% set top_actors = actors[:2] %}
+
+  <div class="kit-cards-grid">
+    <div class="kit-card">
+      <div class="kit-card-title">💡 Why It Has Potential</div>
+      <ul class="kit-card-list">
+        <li><b>Remake status:</b> {% if extras.remake_status == 'none' %}No official remake yet{% elif extras.remake_status == 'exists' %}Remake already exists{% else %}Unknown{% endif %}</li>
+        <li><b>Year:</b> {{ film.release_year }} — {{ 2025 - film.release_year }} years ago</li>
+        <li><b>Original quality:</b> {{ quality_score }} / 100</li>
+        <li><b>Reactions:</b> {{ (reactions.values() | sum) if reactions else 0 }} on this platform</li>
+        {% if avg_ratio > 0 %}<li><b>Avg revenue/budget:</b> {{ "%.1f"|format(avg_ratio) }}× on similar films</li>{% endif %}
+      </ul>
+    </div>
+    <div class="kit-card">
+      <div class="kit-card-title">⚠ Key Risk &amp; Mitigation</div>
+      <ul class="kit-card-list">
+        {% if theme_score < 40 %}
+        <li><b>Risk:</b> Themes may feel dated (theme score: {{ theme_score }})</li>
+        <li><b>Mitigation:</b> Reframe through a fresh cultural lens or limited-series format</li>
+        {% elif quality_score < 50 %}
+        <li><b>Risk:</b> Mixed reception of the original (quality score: {{ quality_score }})</li>
+        <li><b>Mitigation:</b> Focus on the core concept, not the original execution</li>
+        {% else %}
+        <li><b>Risk:</b> High expectations from fans of the original</li>
+        <li><b>Mitigation:</b> Position as a reimagining, not a direct remake</li>
+        {% endif %}
+        {% if min_budget > 0 and max_budget > 0 %}
+        <li><b>Budget range:</b> ${{ "{:,}".format(min_budget) }} – ${{ "{:,}".format(max_budget) }}</li>
+        {% endif %}
+      </ul>
+    </div>
+    <div class="kit-card">
+      <div class="kit-card-title">🎬 Modern Production Brief</div>
+      <ul class="kit-card-list">
+        <li><b>Format:</b> {% if film.runtime and film.runtime > 150 %}Limited series (6 eps){% else %}Feature film{% endif %}</li>
+        <li><b>Target:</b> {% if 'Animation' in (film.genres | map(attribute='name') | list) %}Family / all ages{% elif 'Horror' in (film.genres | map(attribute='name') | list) %}18–35, genre fans{% else %}25–54, drama audience{% endif %}</li>
+        {% if top_director %}<li><b>Director:</b> {{ top_director }}</li>{% endif %}
+        {% for actor in top_actors %}<li><b>Cast:</b> {{ actor.name }}</li>{% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  <!-- Original team -> replacements -->
+  <div class="kit-section" id="team-section">
+    <h3>Original team &rarr; who could replace them?</h3>
+    <p class="kit-note">Click a member of the original film to see replacement ideas: people who worked on the same kinds of films and started later. Each idea shows the films that justify it. Availability, age and salary are not in this data.</p>
+
+    {% if film.director %}
+    <div class="team-label">Director</div>
+    <div class="cast-grid">
+      {% set u = photo(film.director_tmdb_id) %}
+      <button class="team-chip" data-type="crew" data-name="{{ film.director }}" data-job="Director">{% if u %}<img class="avatar avatar--sm" src="{{ u }}" alt="" loading="lazy">{% else %}<span class="avatar avatar--sm avatar--none">{{ film.director[:1] }}</span>{% endif %}{{ film.director }}</button>
+    </div>
+    {% endif %}
+
+    {% if film.cast_top15 %}
+    <div class="team-label">Cast</div>
+    <div class="cast-grid">
+      {% for p in film.cast_top15[:10] %}
+      {% set u = photo(p.tmdb_person_id) %}
+      <button class="team-chip" data-type="actor" data-name="{{ p.name }}">{% if u %}<img class="avatar avatar--sm" src="{{ u }}" alt="" loading="lazy">{% else %}<span class="avatar avatar--sm avatar--none">{{ p.name[:1] }}</span>{% endif %}{{ p.name }}{% if p.character %}<small> as {{ p.character }}</small>{% endif %}</button>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if film.crew_key %}
+    <div class="team-label">Crew</div>
+    <div class="cast-grid">
+      {% for p in film.crew_key %}
+      {% set u = photo(p.tmdb_person_id) %}
+      <button class="team-chip" data-type="crew" data-name="{{ p.name }}" data-job="{{ p.job }}">{% if u %}<img class="avatar avatar--sm" src="{{ u }}" alt="" loading="lazy">{% else %}<span class="avatar avatar--sm avatar--none">{{ p.name[:1] }}</span>{% endif %}{{ p.name }}<small> · {{ p.job }}</small></button>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <div id="repl-panel" class="repl-panel" style="display:none"></div>
+  </div>
+
+  <script>
+  (function () {
+    const filmId = {{ film.tmdb_id }};
+    const panel  = document.getElementById('repl-panel');
+    function esc(s) { return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+    document.querySelectorAll('.team-chip').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        document.querySelectorAll('.team-chip').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        panel.style.display = 'block';
+        panel.innerHTML = '<p class="kit-note">Looking for replacements for ' + esc(btn.dataset.name) + '…</p>';
+        const q = new URLSearchParams({film_id: filmId, type: btn.dataset.type,
+                                       name: btn.dataset.name, job: btn.dataset.job || ''});
+        try {
+          const r = await fetch('/api/replacements?' + q.toString());
+          const d = await r.json();
+          if (!d.replacements || !d.replacements.length) {
+            panel.innerHTML = '<p class="kit-note">No replacement found in our data for ' + esc(btn.dataset.name) + '.</p>';
+            return;
+          }
+          panel.innerHTML = '<div class="repl-title">Replacement ideas for <b>' + esc(btn.dataset.name) + '</b></div>' +
+            d.replacements.map(x =>
+              '<div class="repl-item cast-item--photo">' +
+              (x.photo ? '<img class="avatar" src="' + esc(x.photo) + '" alt="" loading="lazy">'
+                       : '<span class="avatar avatar--none">' + esc(x.name.charAt(0)) + '</span>') +
+              '<div><div class="cast-item__name">' + esc(x.name) + '</div>' +
+              '<div class="cast-item__char">' + esc(x.why) + '</div></div></div>').join('');
+        } catch (e) {
+          panel.innerHTML = '<p class="kit-note">Could not load replacements. Try again.</p>';
+        }
+      });
+    });
+  })();
+  </script>
+
+  {% if extras.similar_remakes %}
+  <div class="kit-section">
+    <h3>Similar films — box office reference</h3>
+    <table class="kit-table">
+      <thead><tr><th>Film</th><th>Year</th><th>Budget</th><th>Revenue</th></tr></thead>
+      <tbody>
+      {% for r in extras.similar_remakes %}
+      <tr>
+        <td>{{ r.title }}</td><td>{{ r.year }}</td>
+        <td>{% if r.budget > 0 %}${{ "{:,}".format(r.budget) }}{% else %}not available{% endif %}</td>
+        <td>{% if r.revenue > 0 %}${{ "{:,}".format(r.revenue) }}{% else %}not available{% endif %}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+  <div class="kit-section kit-rights">
+    Remake rights depend on the current rights holder. This platform does not say who holds the rights to this film.
+  </div>
+</div>
+
+<script>
+const scores = {
+  quality: {{ quality_score }},
+  age:     {{ age_score }},
+  theme:   {{ theme_score }},
+  remake:  {% if extras.remake_status == 'none' %}100{% elif extras.remake_status == 'exists' %}0{% else %}50{% endif %},
+};
+function recalc() {
+  const sliders = document.querySelectorAll('.kit-slider');
+  let total = 0;
+  sliders.forEach(s => total += parseInt(s.value));
+  if (!total) return;
+  let score = 0;
+  sliders.forEach(s => {
+    const w = parseInt(s.value) / total;
+    score += scores[s.dataset.component] * w;
+    document.getElementById('w-' + s.dataset.component).textContent = Math.round(w*100) + '%';
+  });
+  document.getElementById('score-total').textContent = Math.round(score) + ' / 100';
+}
+recalc();
+</script>
+{% endif %}
+
+<!-- ═══ CO-CREATION WALL ═══ -->
+<div class="social-wrapper" id="cocreate" style="margin-top:2rem">
+  <h2 class="kit-title" style="font-size:1.3rem">🎥 Co-Creation Wall</h2>
+  <p class="kit-note">Creators (actors, investors, filmmakers) post intentions of reprise.
+  Everyone reacts, debates and proposes ideas below.</p>
+
+  {% if user and user.role == 'creator' %}
+  <form class="comment-form" method="post" action="/film/{{ film.tmdb_id }}/intention" style="margin-bottom:1.5rem">
+    <input name="title" placeholder="Intention title — e.g. 'Modern dystopian reboot set in 2084'" maxlength="120" required
+           style="background:var(--surface2);border:1px solid #444;border-radius:4px;color:var(--text);padding:.5rem .8rem;font-size:.9rem">
+    <textarea name="body" placeholder="Describe your vision for a reprise of this film…" maxlength="2000" required></textarea>
+    <button type="submit">Publish intention</button>
+  </form>
+  {% elif not user %}
+  <p style="color:#888;font-size:.85rem;margin-bottom:1.5rem">
+    <a href="/login" style="color:var(--accent)">Sign in as a Creator</a> to post an intention of reprise.
+  </p>
+  {% endif %}
+
+  {% for i in intentions %}
+  <div class="intention-item">
+    <div class="intention-head">
+      <span class="intention-badge">🎥 {{ i.role }}</span>
+      <span class="intention-author">{{ i.author }}</span>
+      <span class="intention-date">{{ i.created_at[:10] }}</span>
+    </div>
+    <div class="intention-title">
+      <a href="/intention/{{ i.id }}">{{ i.title }}</a>
+    </div>
+    <div class="intention-body">{{ i.body[:300] }}{% if i.body|length > 300 %}… <a href="/intention/{{ i.id }}" style="color:var(--accent)">read more</a>{% endif %}</div>
+    <a class="intention-link" href="/intention/{{ i.id }}#comments">💬 Discuss &amp; co-create</a>
+  </div>
+  {% else %}
+  <p style="color:#666;font-size:.85rem">No intentions posted yet on this film.</p>
+  {% endfor %}
+</div>
+
+{% if reactions is defined and reactions %}
+<div class="social-wrapper" id="comments">
+  <h2 class="kit-title" style="font-size:1.3rem">Reactions &amp; Comments</h2>
+  <div class="react-bar">
+    {% for key, emoji in [('heart','❤️'),('like','👍'),('dislike','👎'),('fire','🔥'),('wow','😮')] %}
+    <button class="react-btn" data-reaction="{{ key }}" onclick="doReact({{ film.tmdb_id }},'{{ key }}',this)">
+      {{ emoji }} <span class="react-count" id="rc-{{ key }}">{{ reactions.get(key, 0) }}</span>
+    </button>
+    {% endfor %}
+  </div>
+  <div class="comment-list">
+    {% for c in comments %}
+    <div class="comment-item">
+      <span class="comment-author">{{ c.author }}</span>
+      <span class="comment-body">{{ c.body }}</span>
+    </div>
+    {% else %}
+    <p style="color:#666;font-size:.85rem">No comments yet. Be the first!</p>
+    {% endfor %}
+  </div>
+  <form class="comment-form" action="/film/{{ film.tmdb_id }}/comment" method="post">
+    <input name="author" placeholder="Your name" maxlength="50" required>
+    <textarea name="body" placeholder="Write a comment…" maxlength="1000" required></textarea>
+    <button type="submit">Post</button>
+  </form>
+</div>
+<script>
+async function doReact(tid, reaction, btn) {
+  btn.disabled = true;
+  const r = await fetch(`/film/${tid}/react/${reaction}`, {method:'POST'});
+  if (r.ok) { const d = await r.json(); document.getElementById('rc-'+reaction).textContent = d.count; }
+  btn.disabled = false;
+}
+</script>
+{% endif %}
 
 {% endblock %}

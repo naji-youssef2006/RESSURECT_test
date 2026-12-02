@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ intention.title }} — Resurrect</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<nav class="navbar">
+  <a href="/" class="navbar__logo">RE<span>SURRECT</span></a>
+  <div class="navbar__links">
+    <a href="/film/{{ film.tmdb_id }}">← {{ film.title or 'Film' }}</a>
+    {% if user %}
+      <span style="font-size:.85rem;color:var(--muted)">{{ user.name }} ({{ user.role }})</span>
+      <a href="/logout" style="color:var(--accent)">Log out</a>
+    {% else %}
+      <a href="/login" class="btn-login">Sign in</a>
+    {% endif %}
+  </div>
+</nav>
+
+<div style="max-width:800px;margin:0 auto;padding:2rem 1.5rem 4rem">
+  <div style="background:var(--surface2);border-radius:10px;padding:1.5rem;margin-bottom:1.5rem">
+    <div style="font-size:.78rem;color:var(--accent);font-weight:700;margin-bottom:.4rem">
+      🎥 Intention of reprise — by {{ intention.author }}
+    </div>
+    <h1 style="font-size:1.5rem;margin-bottom:.8rem">{{ intention.title }}</h1>
+    <p style="color:#ccc;font-size:.95rem;line-height:1.6">{{ intention.body }}</p>
+    <div style="font-size:.75rem;color:var(--muted);margin-top:1rem">
+      Film: {{ film.title or intention.tmdb_id }} — posted {{ intention.created_at[:10] }}
+    </div>
+  </div>
+
+  <h2 style="font-size:1.1rem;margin-bottom:1rem">💬 Discussion &amp; co-creation</h2>
+  <div class="comment-list" id="comments">
+    {% for c in icomments %}
+    <div class="comment-item">
+      <span class="comment-author">{{ c.author }}{% if c.role == 'creator' %} 🎥{% endif %}</span>
+      <span class="comment-body">{{ c.body }}</span>
+    </div>
+    {% else %}
+    <p style="color:#666;font-size:.85rem">No comments yet. Share your ideas below!</p>
+    {% endfor %}
+  </div>
+
+  <form class="comment-form" method="post" action="/intention/{{ intention.id }}/comment">
+    <textarea name="body" placeholder="Share an idea, a reaction, a suggestion…" required></textarea>
+    <button type="submit">Comment</button>
+  </form>
+</div>
+
+<footer class="footer">
+  <div class="footer__honesty" style="max-width:100%">
+    <strong>Honesty notice:</strong> This app gives ideas to think about. It does
+    <strong>not</strong> predict box-office success, give financial advice, say who owns
+    film rights, or promise jobs. Ideas posted here are public — the platform guarantees
+    <strong>no rights</strong> on any idea.
+  </div>
+</footer>
+</body>
+</html>
