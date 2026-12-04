@@ -1,0 +1,99 @@
+/* Crew Simulation: dark blue theme. Scoped to #crew-sim so nothing else on the site changes. */
+#crew-sim {
+  color-scheme: dark;
+  --cs-bg: #0b1426; --cs-card: #12203a; --cs-card2: #182a4a; --cs-line: #24385f;
+  --cs-blue: #3b82f6; --cs-blue2: #60a5fa; --cs-text: #e6edf7; --cs-muted: #8fa3c4;
+  background: linear-gradient(160deg, #0b1426 0%, #0f1d38 60%, #0b1426 100%);
+  border: 1px solid var(--cs-line); border-radius: 14px; padding: 1.4rem 1.5rem;
+  color: var(--cs-text); box-shadow: 0 10px 30px rgba(0, 0, 0, .45);
+}
+#crew-sim h3 { color: var(--cs-blue2); font-size: 1.15rem; margin-bottom: .4rem; }
+#crew-sim .kit-note { color: var(--cs-muted); }
+
+/* buttons */
+#crew-sim .sim-btn {
+  background: var(--cs-card); color: var(--cs-text); border: 1px solid var(--cs-line);
+  border-radius: 8px; padding: .5rem 1rem; font-size: .85rem; cursor: pointer;
+  transition: border-color .15s, background .15s, transform .1s;
+}
+#crew-sim .sim-btn:hover:not(:disabled) { border-color: var(--cs-blue); background: var(--cs-card2); }
+#crew-sim .sim-btn:active:not(:disabled) { transform: translateY(1px); }
+#crew-sim .sim-btn--ghost { background: transparent; }
+#crew-sim .sim-btn--primary {
+  background: linear-gradient(135deg, #2563eb, #3b82f6); border-color: #3b82f6;
+  font-weight: 700; padding: .6rem 1.4rem; box-shadow: 0 4px 14px rgba(59, 130, 246, .35);
+}
+#crew-sim .sim-btn--primary:hover:not(:disabled) { background: linear-gradient(135deg, #1d4ed8, #2563eb); }
+#crew-sim .sim-btn:disabled { opacity: .4; box-shadow: none; }
+
+/* role menu + quantity */
+#crew-sim .sim-menu {
+  background: var(--cs-card); border: 1px solid var(--cs-line); border-radius: 10px;
+  padding: .4rem; min-width: 13rem; box-shadow: 0 12px 28px rgba(0, 0, 0, .5);
+}
+#crew-sim .sim-menu__item { color: var(--cs-text); border-radius: 7px; }
+#crew-sim .sim-menu__item:hover { background: var(--cs-card2); color: var(--cs-blue2); }
+#crew-sim .sim-qty {
+  display: flex; align-items: center; gap: .35rem; padding: .35rem .5rem .55rem;
+  border-bottom: 1px solid var(--cs-line); margin-bottom: .3rem; font-size: .78rem; color: var(--cs-muted);
+}
+#crew-sim .sim-qty span { flex: 1; }
+#crew-sim .sim-qty button {
+  width: 1.7rem; height: 1.7rem; border-radius: 6px; border: 1px solid var(--cs-line);
+  background: var(--cs-card2); color: var(--cs-text); cursor: pointer;
+}
+#crew-sim .sim-qty button:hover { border-color: var(--cs-blue); }
+#crew-sim .sim-qty input {
+  width: 2.8rem; height: 1.7rem; text-align: center; border-radius: 6px; border: 1px solid var(--cs-line);
+  background: var(--cs-bg); color: var(--cs-text); font-size: .85rem;
+}
+
+/* slots */
+#crew-sim .sim-slots { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: .7rem; }
+#crew-sim .sim-slot {
+  background: var(--cs-card); border: 1px dashed var(--cs-line); border-radius: 12px;
+  transition: border-color .15s, transform .15s;
+}
+#crew-sim .sim-slot:hover { border-color: var(--cs-blue); transform: translateY(-1px); }
+#crew-sim .sim-slot--filled { border-style: solid; background: linear-gradient(160deg, #142544, #12203a); }
+#crew-sim .sim-slot--open { border-color: var(--cs-blue2); box-shadow: 0 0 0 2px rgba(96, 165, 250, .25); }
+#crew-sim .sim-slot__main { color: var(--cs-text); }
+#crew-sim .sim-slot__role { color: var(--cs-blue2); font-weight: 700; }
+#crew-sim .sim-slot__meta, #crew-sim .sim-person__meta { color: var(--cs-muted); }
+#crew-sim .sim-x { color: var(--cs-muted); }
+#crew-sim .sim-x:hover { color: #f87171; }
+#crew-sim .avatar { background: var(--cs-bg); border: 2px solid var(--cs-line); }
+#crew-sim .avatar--none { color: var(--cs-blue2); }
+
+/* inputs */
+#crew-sim input[type="text"], #crew-sim input[type="search"], #crew-sim .sim-rename {
+  background: var(--cs-bg); color: var(--cs-text); border: 1px solid var(--cs-line); border-radius: 8px;
+}
+#crew-sim input:focus { outline: none; border-color: var(--cs-blue); box-shadow: 0 0 0 2px rgba(59, 130, 246, .2); }
+#crew-sim input::placeholder { color: #5f7396; }
+
+/* picker */
+#crew-sim .sim-picker {
+  background: var(--cs-card); border: 1px solid var(--cs-line); border-radius: 12px; padding: 1rem;
+}
+#crew-sim .sim-picker__label { color: var(--cs-blue2); font-weight: 600; }
+#crew-sim .sim-person { background: var(--cs-card2); border: 1px solid transparent; color: var(--cs-text); }
+#crew-sim .sim-person:hover { border-color: var(--cs-blue); background: #1c3157; }
+
+/* messages + result */
+#crew-sim .sim-msg { color: var(--cs-muted); }
+#crew-sim .sim-msg--ok { color: #4ade80; }
+#crew-sim .sim-msg--warn { color: #fbbf24; }
+#crew-sim .sim-msg--error { color: #f87171; }
+#crew-sim .sim-explain {
+  background: var(--cs-card); border: 1px solid var(--cs-line); border-left: 4px solid var(--cs-blue);
+  border-radius: 12px; padding: 1rem 1.2rem;
+}
+#crew-sim .sim-provisional { color: var(--cs-blue2); font-size: 1.3rem; }
+#crew-sim .kit-explain li { color: #cbd7ea; }
+#crew-sim .kit-explain li::before { color: var(--cs-blue); }
+
+@media (max-width: 600px) {
+  #crew-sim { padding: 1rem; }
+  #crew-sim .sim-slots { grid-template-columns: 1fr; }
+}

@@ -1,0 +1,211 @@
+[
+ {
+  "film_id": 37233,
+  "film_title": "The Firm",
+  "year": 1993,
+  "genres": [
+   "Drama",
+   "Mystery",
+   "Thriller"
+  ],
+  "crew": [
+   {
+    "person_id": 2226,
+    "name": "Sydney Pollack",
+    "role": "Director",
+    "n_films": 7
+   },
+   {
+    "person_id": 10771,
+    "name": "Dave Grusin",
+    "role": "Composer",
+    "n_films": 11
+   },
+   {
+    "person_id": 11056,
+    "name": "David Rayfiel",
+    "role": "Writer",
+    "n_films": 3
+   },
+   {
+    "person_id": 10640,
+    "name": "Fredric Steinkamp",
+    "role": "Editor",
+    "n_films": 7
+   },
+   {
+    "person_id": 2997,
+    "name": "Scott Rudin",
+    "role": "Producer",
+    "n_films": 16
+   }
+  ]
+ },
+ {
+  "film_id": 9319,
+  "film_title": "The Last Boy Scout",
+  "year": 1991,
+  "genres": [
+   "Action",
+   "Thriller"
+  ],
+  "crew": [
+   {
+    "person_id": 62,
+    "name": "Bruce Willis",
+    "role": "Actor",
+    "n_films": 23
+   },
+   {
+    "person_id": 7714,
+    "name": "Michael Kamen",
+    "role": "Composer",
+    "n_films": 25
+   },
+   {
+    "person_id": 1108,
+    "name": "Shane Black",
+    "role": "Writer",
+    "n_films": 4
+   },
+   {
+    "person_id": 2523,
+    "name": "Stuart Baird",
+    "role": "Editor",
+    "n_films": 13
+   },
+   {
+    "person_id": 1091,
+    "name": "Joel Silver",
+    "role": "Producer",
+    "n_films": 23
+   }
+  ]
+ },
+ {
+  "film_id": 820,
+  "film_title": "JFK",
+  "year": 1991,
+  "genres": [
+   "Drama",
+   "History",
+   "Thriller"
+  ],
+  "crew": [
+   {
+    "person_id": 1152,
+    "name": "Oliver Stone",
+    "role": "Director",
+    "n_films": 8
+   },
+   {
+    "person_id": 149,
+    "name": "Robert Richardson",
+    "role": "Cinematographer",
+    "n_films": 12
+   },
+   {
+    "person_id": 491,
+    "name": "John Williams",
+    "role": "Composer",
+    "n_films": 38
+   },
+   {
+    "person_id": 4186,
+    "name": "Joe Hutshing",
+    "role": "Editor",
+    "n_films": 9
+   },
+   {
+    "person_id": 2621,
+    "name": "A. Kitman Ho",
+    "role": "Producer",
+    "n_films": 5
+   }
+  ]
+ },
+ {
+  "film_id": 15301,
+  "film_title": "Twilight Zone: The Movie",
+  "year": 1983,
+  "genres": [
+   "Fantasy",
+   "Horror",
+   "Science Fiction"
+  ],
+  "crew": [
+   {
+    "person_id": 707,
+    "name": "Dan Aykroyd",
+    "role": "Actor",
+    "n_films": 21
+   },
+   {
+    "person_id": 9965,
+    "name": "Allen Daviau",
+    "role": "Cinematographer",
+    "n_films": 7
+   },
+   {
+    "person_id": 1760,
+    "name": "Jerry Goldsmith",
+    "role": "Composer",
+    "n_films": 62
+   },
+   {
+    "person_id": 493,
+    "name": "Michael Kahn",
+    "role": "Editor",
+    "n_films": 23
+   },
+   {
+    "person_id": 488,
+    "name": "Steven Spielberg",
+    "role": "Producer",
+    "n_films": 10
+   }
+  ]
+ },
+ {
+  "film_id": 2119,
+  "film_title": "Days of Thunder",
+  "year": 1990,
+  "genres": [
+   "Action",
+   "Adventure",
+   "Drama"
+  ],
+  "crew": [
+   {
+    "person_id": 500,
+    "name": "Tom Cruise",
+    "role": "Actor",
+    "n_films": 17
+   },
+   {
+    "person_id": 893,
+    "name": "Tony Scott",
+    "role": "Director",
+    "n_films": 10
+   },
+   {
+    "person_id": 947,
+    "name": "Hans Zimmer",
+    "role": "Composer",
+    "n_films": 26
+   },
+   {
+    "person_id": 541,
+    "name": "Chris Lebenzon",
+    "role": "Editor",
+    "n_films": 15
+   },
+   {
+    "person_id": 770,
+    "name": "Jerry Bruckheimer",
+    "role": "Producer",
+    "n_films": 14
+   }
+  ]
+ }
+]

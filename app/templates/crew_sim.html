@@ -1,0 +1,37 @@
+<!-- Crew Simulation: build a crew, pick people, simulate. Logic: /static/crew_sim.js -->
+<div class="kit-section" id="crew-sim" data-film-id="{{ film.tmdb_id }}">
+  <h3>🎬 Crew Simulation</h3>
+  <p class="kit-note">Build a crew for a remake of this film, then simulate it. Estimates are based on past films only.
+    This is not a prediction of success and not financial advice.</p>
+
+  <div class="sim-toolbar">
+    <div class="sim-menu-wrap">
+      <button type="button" class="sim-btn" id="sim-add" aria-haspopup="true">+ Add role</button>
+      <div class="sim-menu" id="sim-role-menu" hidden>
+        <div class="sim-qty">
+          <span>How many?</span>
+          <button type="button" id="sim-qty-minus" aria-label="Fewer">−</button>
+          <input type="number" id="sim-qty" value="1" min="1" max="20" aria-label="Number of slots">
+          <button type="button" id="sim-qty-plus" aria-label="More">+</button>
+        </div>
+        {% for r in ["Actor", "Director", "Cinematographer", "Composer", "Writer", "Editor", "Producer"] %}
+        <button type="button" class="sim-menu__item" data-role="{{ r }}">{{ r }}</button>
+        {% endfor %}
+      </div>
+    </div>
+    <button type="button" class="sim-btn" id="sim-suggest">Suggest best crew</button>
+    <button type="button" class="sim-btn sim-btn--ghost" id="sim-reset">Reset crew</button>
+  </div>
+
+  <p class="sim-msg" id="sim-msg" role="status"></p>
+  <div class="sim-slots" id="sim-slots"></div>
+  <div class="sim-picker" id="sim-picker" hidden></div>
+
+  <div class="sim-run-row">
+    <button type="button" class="sim-btn sim-btn--primary" id="sim-run" disabled>Simulate</button>
+    <span class="kit-note" id="sim-run-hint"></span>
+  </div>
+  <div id="sim-result"></div>
+</div>
+<link rel="stylesheet" href="/static/crew_sim.css?v=3">
+<script src="/static/crew_sim.js?v=3" defer></script>

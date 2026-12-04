@@ -11,6 +11,8 @@ from fastapi.responses import JSONResponse
 
 from app.db import supabase_public
 from app.people_photos import photo_url
+from app.simulation import reliability_label
+from app.modern_data import modern_rows, film_languages
 
 router = APIRouter()
 
@@ -33,12 +35,14 @@ def _fetch_all(cols):
 
 def _build_index():
     films = _fetch_all("tmdb_id,title,release_year,genres,cast_top15,crew_key,director,director_tmdb_id")
+    films += modern_rows()          # modern films (2000-2025): modern people can be suggested
     people = defaultdict(list)      # (kind, job, name) -> [film dicts]
     members = defaultdict(set)      # film_id -> {(kind, job, name)}
     person_ids = {}                 # (kind, job, name) -> TMDB person id (for the photo)
     for f in films:
         g = frozenset(x["name"] for x in (f.get("genres") or []))
-        info = {"id": f["tmdb_id"], "title": f["title"], "year": f.get("release_year"), "g": g}
+        info = {"id": f["tmdb_id"], "title": f.get("title") or "a modern film",
+                "year": f.get("release_year"), "g": g}
         keys = []
         for a in (f.get("cast_top15") or []):
             if a.get("name"):
@@ -93,6 +97,17 @@ def find_replacements(film_id, kind, name, job):
     t_genres = {g for g, _ in ranked[:3]}
     t_first, t_last = _years(target_films)
     in_this_film = members.get(film_id, set())
+    # films made by the original team: people who worked on them are from the same industry
+    network = {f["id"] for k in in_this_film for f in people.get(k, ())}
+    langs = film_languages()
+    film_lang = langs.get(film_id)
+
+    def main_lang(films):
+        count = {}
+        for f in films:
+            if langs.get(f["id"]):
+                count[langs[f["id"]]] = count.get(langs[f["id"]], 0) + 1
+        return max(count, key=lambda k: (count[k], k)) if count else None
 
     def collect(require_later):
         out = []
@@ -100,15 +115,21 @@ def find_replacements(film_id, kind, name, job):
             if ckey[0] != kind or ckey[1] != key[1] or ckey == key or ckey in in_this_film:
                 continue
             c_first, c_last = _years(cfilms)
-            if c_last < 1995:                       # keep people still working recently
+            local = bool(film_lang) and film_lang != "en" and main_lang(cfilms) == film_lang
+            if c_last < 1995 and not local:          # keep people still working recently
                 continue
             if require_later and c_first <= t_first:  # must have started after the original
                 continue
+            same = bool(film_lang) and main_lang(cfilms) == film_lang
             matched = [f for f in cfilms if f["g"] & t_genres]
-            if len(matched) < 2:
+            # non-English film: someone from the same film industry needs only 1 matching film
+            if len(matched) < (1 if same and film_lang != "en" else 2):
                 continue
-            score = len(matched) * 2 + sum(len(f["g"] & t_genres) for f in matched) + (c_last - 1990) / 10
-            out.append((score, ckey, matched, c_first, c_last))
+            links = sum(1 for f in cfilms if f["id"] in network)
+            score = (len(matched) * 2 + sum(len(f["g"] & t_genres) for f in matched)
+                     + (c_last - 1990) / 10 + 8 * min(links, 3)   # close to the original team
+                     + (100 if same else 0))                      # same language / industry first
+            out.append((score, ckey, matched, c_first, c_last, len(cfilms)))
         out.sort(key=lambda x: -x[0])
         return out[:6]
 
@@ -119,14 +140,18 @@ def find_replacements(film_id, kind, name, job):
         later = False
 
     results = []
-    for score, ckey, matched, c_first, c_last in found:
+    for score, ckey, matched, c_first, c_last, n_total in found:
         titles = ", ".join(f"{m['title']} ({m['year']})" for m in matched[:3])
         role = "Acted" if kind == "actor" else f"Worked as {ckey[1]}"
         why = (f"{role} in {titles}. Same genres as {name}'s work ({', '.join(sorted(t_genres))}). "
                + (f"Started later (first film {c_first} vs {t_first})." if later
                   else f"Still active (latest film {c_last})."))
+        pid = idx["ids"].get(ckey)
         results.append({"name": ckey[2], "why": why,
-                        "photo": photo_url(idx["ids"].get(ckey))})
+                        "photo": photo_url(pid),
+                        "person_id": pid,       # added for the Crew Simulation picker
+                        "n_films": n_total,     # films in this role (same count the simulation uses)
+                        "reliability": reliability_label(n_total)})
     return results
 
 
